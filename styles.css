@@ -673,6 +673,15 @@ dialog::backdrop{background:rgba(28,35,45,.46);backdrop-filter:blur(3px)}
 @media(max-width:980px){.my-work-panel{grid-template-columns:1fr}.my-work-head{grid-column:1}.my-work-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:640px){.my-work-panel{padding:14px}.my-work-head{align-items:flex-start;flex-direction:column}.my-work-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.my-work-item{grid-template-columns:68px minmax(0,1fr)}.my-work-item time{grid-column:2}.my-work-list{max-height:350px;overflow:auto}}
 
+/* Project reports v32 */
+.board-actions,.report-actions{display:flex;align-items:center;gap:8px}
+.report-actions{padding-right:10px;border-right:1px solid var(--line)}
+.report-button{position:relative;padding-left:30px}
+.report-button:before{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:.72rem;font-weight:900}
+#pdfReportButton:before{content:"PDF";color:#d83c43}
+#excelReportButton:before{content:"X";display:grid;place-items:center;width:14px;height:14px;border-radius:3px;background:#13845f;color:#fff;font-size:.62rem}
+@media(max-width:760px){.board-actions{align-items:stretch;flex-direction:column}.report-actions{padding:0 0 8px;border-right:0;border-bottom:1px solid var(--line)}.report-actions button{flex:1}.board-actions>.primary{width:100%}}
+
 
 
 

@@ -1,6 +1,7 @@
 ﻿import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
 import { createUserWithEmailAndPassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+import { exportDetailedExcel, exportExecutivePdf } from "./reports.js?v=32";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBeC4HJ5l8Z9EdstgguKQOWzVWkxfAncOo",
@@ -16,7 +17,7 @@ const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
 const projectsRef = collection(db, "projects");
 const usersRef = collection(db, "users");
-const appVersion = "31";
+const appVersion = "32";
 
 const columns = [
   { id: "planned", title: "Planeado", hint: "Entregables definidos" },
@@ -696,6 +697,8 @@ function updateCrudButtons() {
   $("#editProjectButton").disabled = !hasProject;
   $("#deleteProjectButton").disabled = !hasProject || !isAdmin();
   $("#newDeliverableButton").disabled = !hasProject;
+  $("#pdfReportButton").disabled = !hasProject;
+  $("#excelReportButton").disabled = !hasProject;
 }
 
 function projectStats(project) {
@@ -936,6 +939,8 @@ $("#teamList").addEventListener("click", (event) => {
   renderTeamEditor();
 });
 $("#newDeliverableButton").addEventListener("click", () => openDeliverableDialog());
+$("#pdfReportButton").addEventListener("click", () => exportExecutivePdf(activeProject(), columns));
+$("#excelReportButton").addEventListener("click", () => exportDetailedExcel(activeProject(), columns));
 $("#closeDeliverableDialog").addEventListener("click", () => $("#deliverableDialog").close());
 $("#cancelDeliverableButton").addEventListener("click", () => $("#deliverableDialog").close());
 $("#addActivityButton").addEventListener("click", addActivityFromInputs);

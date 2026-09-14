@@ -8,7 +8,7 @@
     <link rel="icon" href="favicon.ico" sizes="any" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css?v=31" />
+    <link rel="stylesheet" href="styles.css?v=32" />
   </head>
   <body>
     <section id="authView" class="auth-view">
@@ -137,7 +137,13 @@
             <button id="kanbanViewButton" type="button" class="view-tab">Kanban</button>
           </div>
         </div>
-        <button id="newDeliverableButton" class="primary" disabled>Nuevo entregable</button>
+        <div class="board-actions">
+          <div class="report-actions" aria-label="Exportar reporte">
+            <button id="pdfReportButton" type="button" class="ghost report-button" disabled>PDF ejecutivo</button>
+            <button id="excelReportButton" type="button" class="ghost report-button" disabled>Excel detallado</button>
+          </div>
+          <button id="newDeliverableButton" class="primary" disabled>Nuevo entregable</button>
+        </div>
       </section>
       <section id="tableView" class="table-view" aria-label="Tabla principal del proyecto"></section>
       <section id="board" class="board" aria-label="Entregables del proyecto" hidden></section>
@@ -220,7 +226,7 @@
     </template>
     </div>
 
-    <script type="module" src="app.js?v=31"></script>
+    <script type="module" src="app.js?v=32"></script>
   </body>
 </html>
 
