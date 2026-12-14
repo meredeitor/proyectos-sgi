@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "id": "ID_DEL_PROYECTO_EXISTENTE",
+    "title": "Nombre exacto del proyecto"
+  },
+  "deliverables": [
+    {
+      "code": "E01",
+      "title": "Entregable",
+      "description": "Criterio de cierre",
+      "owner": "",
+      "due": null,
+      "priority": "Alta",
+      "status": "planned",
+      "activities": [
+        {
+          "text": "Actividad",
+          "owner": "",
+          "due": null,
+          "status": "planned"
+        }
+      ]
+    }
+  ]
+}

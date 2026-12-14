@@ -2,6 +2,10 @@
 import { createUserWithEmailAndPassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 import { exportDetailedExcel, exportExecutivePdf } from "./reports.js?v=32";
+import { runTransaction, getDocFromServer } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+import { installScheduleImport } from "./schedule-import.js?v=40";
+import { commitSchedule, verifyScheduleResult, scheduleRevision } from "./schedule-store.mjs?v=40";
+import { projectOwners } from "./schedule-core.mjs?v=40";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBeC4HJ5l8Z9EdstgguKQOWzVWkxfAncOo",
@@ -17,7 +21,7 @@ const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
 const projectsRef = collection(db, "projects");
 const usersRef = collection(db, "users");
-const appVersion = "32";
+const appVersion = "40";
 
 const columns = [
   { id: "planned", title: "Planeado", hint: "Entregables definidos" },
@@ -42,6 +46,8 @@ let draggedId = null;
 let editingTeam = [];
 let editingActivities = [];
 let unsubscribeProjects = null;
+const expandedDeliverables = new Set();
+let editingActivity = null;
 
 const $ = (selector) => document.querySelector(selector);
 const board = $("#board");
@@ -74,6 +80,7 @@ function normalizeProject(project, id = project.id) {
     team: storedTeam.length ? storedTeam : derivedTeam,
     createdAt: project.createdAt || new Date().toISOString(),
     deliverables,
+    importBaseline: scheduleRevision(project.deliverables || []),
   };
 }
 
@@ -96,6 +103,7 @@ function normalizeDeliverable(item = {}) {
   if (activities.length && activities.every((activity) => activity.done)) status = "done";
   if (status === "done" && activities.some((activity) => !activity.done)) status = "review";
   return {
+    ...item,
     id: item.id || crypto.randomUUID(),
     title: item.title || "Entregable sin nombre",
     description: item.description || "",
@@ -113,12 +121,14 @@ function normalizeActivities(items) {
   if (!Array.isArray(items)) return [];
   return items
     .map((item) => {
-      if (typeof item === "string") return { text: item.trim(), owner: "", due: "", done: false };
+      if (typeof item === "string") return { text: item.trim(), owner: "", due: "", done: false, priority: "Media" };
       return {
+        ...item,
         text: String(item.text || "").trim(),
         owner: String(item.owner || "").trim(),
         due: item.due || "",
         done: Boolean(item.done),
+        priority: ["Alta", "Media", "Baja"].includes(item.priority) ? item.priority : "Media",
       };
     })
     .filter((item) => item.text);
@@ -306,7 +316,7 @@ function renderMyWork() {
     <article data-tone="danger"><strong>${overdue}</strong><span>Vencidos</span></article>
     <article data-tone="soon"><strong>${soon}</strong><span>Próximos 7 días</span></article>
     <article><strong>${new Set(entries.map((entry) => entry.project.id)).size}</strong><span>Proyectos activos</span></article>`;
-  $("#myWorkSummary").textContent = identities.length ? `Asignaciones de ${state.currentProfile?.name || state.currentUser?.email}.` : "Tus actividades y entregables pendientes.";
+  $("#myWorkSummary").textContent = `${entries.length} pendientes · ${overdue} vencidos`;
   if (!entries.length) {
     list.innerHTML = '<p class="my-work-empty">No tienes pendientes asignados con el nombre de tu perfil.</p>';
     return;
@@ -338,26 +348,32 @@ function dueLabel(value) {
 function renderProjectsGrid() {
   projectsGrid.innerHTML = "";
   if (!state.ready) {
-    projectsGrid.innerHTML = '<p class="empty-state">No se pudo leer Firestore. Revisa reglas/permisos.</p>';
+    projectsGrid.innerHTML = '<option value="">Esperando proyectos...</option>';
+    projectsGrid.disabled = true;
     return;
   }
   if (!state.projects.length) {
-    projectsGrid.innerHTML = '<p class="empty-state">No hay proyectos. Crea el primero para comenzar.</p>';
+    projectsGrid.innerHTML = '<option value="">Sin proyectos</option>';
+    projectsGrid.disabled = true;
     return;
   }
+  projectsGrid.disabled = false;
   state.projects.forEach((project) => {
-    const stats = projectStats(project);
-    const card = document.createElement("article");
-    card.className = `project-card ${project.id === state.activeProjectId ? "is-active" : ""}`;
-    card.innerHTML = `
-      <div><h3>${escapeHtml(project.title)}</h3><p>${escapeHtml(project.client || "Sin cliente")}</p></div>
-      <strong>${stats.percent}%</strong>
-      <span>${stats.doneDeliverables}/${stats.totalDeliverables} entregables</span>
-    `;
-    card.addEventListener("click", () => { state.activeProjectId = project.id; render(); });
-    projectsGrid.appendChild(card);
+    const option = document.createElement("option");
+    option.value = project.id;
+    option.textContent = project.title;
+    projectsGrid.appendChild(option);
   });
+  projectsGrid.value = state.activeProjectId;
 }
+
+projectsGrid.addEventListener("change", () => {
+  state.activeProjectId = projectsGrid.value;
+  state.search = "";
+  state.filters = { status: "all", priority: "all", owner: "all", risk: "all" };
+  $("#searchInput").value = "";
+  render();
+});
 
 function renderFilters() {
   statusFilter.innerHTML = '<option value="all">Todos</option>';
@@ -495,11 +511,13 @@ function renderTable() {
       </table></div>
     </section>`).join("");
   table.querySelectorAll('[data-action="toggle-row"]').forEach((button) => button.addEventListener("click", () => {
-    const details = table.querySelector(`[data-details="${CSS.escape(button.dataset.id)}"]`);
+    const details = table.querySelectorAll(`[data-details="${CSS.escape(button.dataset.id)}"]`);
     const expanded = button.getAttribute("aria-expanded") === "true";
     button.setAttribute("aria-expanded", String(!expanded));
     button.textContent = expanded ? "+" : "−";
-    details.hidden = expanded;
+    details.forEach(row => { row.hidden = expanded; });
+    const key = `${activeProject().id}:${button.dataset.id}`;
+    if (expanded) expandedDeliverables.delete(key); else expandedDeliverables.add(key);
   }));
   table.querySelectorAll('[data-action="edit-row"]').forEach((button) => button.addEventListener("click", () => {
     const item = activeProject()?.deliverables.find((entry) => entry.id === button.dataset.id);
@@ -521,15 +539,42 @@ function renderTable() {
       control.disabled = false;
     }
   }));
-  table.querySelectorAll('[data-action="toggle-activity"]').forEach((input) => input.addEventListener("change", async () => {
-    const item = activeProject()?.deliverables.find((entry) => entry.id === input.dataset.id);
-    const activity = item?.activities[Number(input.dataset.index)];
-    if (!activity) return;
-    activity.done = input.checked;
-    Object.assign(item, normalizeDeliverable(item));
-    await saveActiveProject();
-    render();
+  table.querySelectorAll('[data-action="edit-activity"]').forEach(button => button.addEventListener("click", () => {
+    const project = activeProject();
+    const item = project?.deliverables.find(entry => entry.id === button.dataset.id);
+    const index = Number(button.dataset.index), activity = item?.activities[index];
+    if (!activity || !canImportSchedule(project)) return;
+    editingActivity = { projectId: project.id, itemId: item.id, index, original: JSON.stringify(activity) };
+    $("#activityEditText").value = activity.text;
+    renderTeamOptions($("#activityEditOwner"), activity.owner);
+    $("#activityEditDue").value = activity.due || "";
+    $("#activityEditStatus").value = activity.done ? "done" : "pending";
+    $("#activityEditPriority").value = activity.priority || "Media";
+    $("#activityEditNotes").value = activity.notes || "";
+    $("#activityEditMessage").textContent = "";
+    $("#activityEditDialog").showModal();
   }));
+  table.querySelectorAll('[data-action="activity-inline"]').forEach(control => control.addEventListener("change", async () => {
+    control.disabled = true;
+    const field = control.dataset.field;
+    try {
+      await saveActivityPatch(activeProject().id, control.dataset.id, Number(control.dataset.index), { [field]: field === "done" ? control.value === "done" : control.value });
+    } catch (error) { setSyncStatus("Error al guardar actividad", "local"); alert(error.message); render(); }
+  }));
+}
+
+async function saveActivityPatch(projectId, itemId, index, patch, original) {
+  const project = state.projects.find(entry => entry.id === projectId);
+  if (!canImportSchedule(project)) throw new Error("No tienes permiso para editar esta actividad.");
+  const next = structuredClone(project), item = next.deliverables.find(entry => entry.id === itemId);
+  if (!item?.activities[index]) throw new Error("La actividad ya no existe. Recarga el proyecto.");
+  if (original && JSON.stringify(item.activities[index]) !== original) throw new Error("La actividad cambio mientras la editabas. Cierra y vuelve a abrir la edicion.");
+  item.activities[index] = { ...item.activities[index], ...patch };
+  Object.assign(item, normalizeDeliverable(item));
+  await saveProjectDeliverables(next);
+  next.importBaseline = scheduleRevision(next.deliverables);
+  state.projects[state.projects.findIndex(entry => entry.id === projectId)] = next;
+  render();
 }
 
 function tableRowHtml(item) {
@@ -541,14 +586,23 @@ function tableRowHtml(item) {
   const ownerOptions = ['<option value="">Sin responsable</option>', ...owners.map((owner) => `<option value="${escapeHtml(owner)}" ${owner === item.owner ? "selected" : ""}>${escapeHtml(owner)}</option>`)].join("");
   const statusOptions = columns.map((column) => `<option value="${column.id}" ${column.id === item.status ? "selected" : ""}>${escapeHtml(column.title)}</option>`).join("");
   const priorityOptions = ["Alta", "Media", "Baja"].map((priority) => `<option value="${priority}" ${priority === item.priority ? "selected" : ""}>${priority}</option>`).join("");
-  const activities = item.activities.length ? item.activities.map((activity, index) => `
-    <label class="table-activity ${activity.done ? "is-done" : ""}">
-      <input type="checkbox" data-action="toggle-activity" data-id="${escapeHtml(item.id)}" data-index="${index}" ${activity.done ? "checked" : ""}>
-      <span><strong>${escapeHtml(activity.text)}</strong><small>${escapeHtml([activity.owner || "Sin responsable", activity.due ? formatDate(activity.due) : "Sin fecha"].join(" · "))}</small></span>
-    </label>`).join("") : '<p class="table-no-activities">Sin actividades registradas.</p>';
+  const expanded = expandedDeliverables.has(`${project.id}:${item.id}`);
+  const activities = item.activities.map((activity, index) => {
+    const options = normalizeTeam([...(project.team || []), activity.owner]);
+    const attrs = `data-action="activity-inline" data-id="${escapeHtml(item.id)}" data-index="${index}"`;
+    return `<tr class="activity-table-row" data-details="${escapeHtml(item.id)}" ${expanded ? "" : "hidden"}>
+      <td><div class="activity-title-cell"><span class="activity-branch" aria-hidden="true">↳</span><span><strong>${escapeHtml(activity.text)}</strong>${activity.notes ? `<small title="${escapeHtml(activity.notes)}">${escapeHtml(activity.notes)}</small>` : ""}</span></div></td>
+      <td><div class="inline-owner"><span class="owner-avatar">${escapeHtml(initials(activity.owner))}</span><select class="inline-control" ${attrs} data-field="owner" aria-label="Responsable de actividad ${escapeHtml(activity.text)}"><option value="">Sin responsable</option>${options.map(owner => `<option value="${escapeHtml(owner)}" ${activity.owner === owner ? "selected" : ""}>${escapeHtml(owner)}</option>`).join("")}</select></div></td>
+      <td><div class="table-progress"><div class="track"><span style="width:${activity.done ? 100 : 0}%"></span></div><strong>${activity.done ? 100 : 0}%</strong></div></td>
+      <td class="status-cell" data-status="${activity.done ? "done" : "planned"}"><select class="inline-control inline-status" ${attrs} data-field="done" aria-label="Estado de actividad ${escapeHtml(activity.text)}"><option value="pending" ${activity.done ? "" : "selected"}>Pendiente</option><option value="done" ${activity.done ? "selected" : ""}>Completada</option></select></td>
+      <td><select class="inline-control inline-priority" data-priority="${escapeHtml(activity.priority)}" ${attrs} data-field="priority" aria-label="Prioridad de actividad ${escapeHtml(activity.text)}">${["Alta", "Media", "Baja"].map(priority => `<option value="${priority}" ${priority === activity.priority ? "selected" : ""}>${priority}</option>`).join("")}</select></td>
+      <td><div class="inline-date"><input class="inline-control" type="date" value="${escapeHtml(activity.due || "")}" ${attrs} data-field="due" aria-label="Fecha de actividad ${escapeHtml(activity.text)}"></div></td>
+      <td><button class="row-edit" type="button" data-action="edit-activity" data-id="${escapeHtml(item.id)}" data-index="${index}" aria-label="Editar actividad ${escapeHtml(activity.text)}">Editar</button></td>
+    </tr>`;
+  }).join("");
   return `
     <tr class="deliverable-row" data-status="${escapeHtml(item.status)}">
-      <td><div class="deliverable-cell"><button class="row-toggle" type="button" data-action="toggle-row" data-id="${escapeHtml(item.id)}" aria-expanded="false" ${item.activities.length ? "" : "disabled"}>+</button><span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.description || item.tags.join(" · ") || "Sin descripción")}</small></span></div></td>
+      <td><div class="deliverable-cell"><button class="row-toggle" type="button" data-action="toggle-row" data-id="${escapeHtml(item.id)}" aria-expanded="${expanded}" ${item.activities.length ? "" : "disabled"}>${expanded ? "−" : "+"}</button><span><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.description || item.tags.join(" · ") || "Sin descripción")}</small></span></div></td>
       <td><div class="inline-owner"><span class="owner-avatar">${escapeHtml(initials(item.owner))}</span><select class="inline-control" data-action="inline-edit" data-field="owner" data-id="${escapeHtml(item.id)}" aria-label="Responsable de ${escapeHtml(item.title)}">${ownerOptions}</select></div></td>
       <td><div class="table-progress"><div class="track"><span style="width:${progress.percent}%"></span></div><strong>${progress.percent}%</strong></div></td>
       <td class="status-cell" data-status="${escapeHtml(item.status)}"><select class="inline-control inline-status" data-action="inline-edit" data-field="status" data-id="${escapeHtml(item.id)}" aria-label="Estado de ${escapeHtml(item.title)}">${statusOptions}</select></td>
@@ -556,7 +610,7 @@ function tableRowHtml(item) {
       <td><div class="inline-date"><input class="inline-control" type="date" value="${escapeHtml(item.due)}" data-action="inline-edit" data-field="due" data-id="${escapeHtml(item.id)}" aria-label="Vencimiento de ${escapeHtml(item.title)}"><small data-due="${escapeHtml(risk.state)}">${escapeHtml(risk.label)}</small></div></td>
       <td><button class="row-edit" type="button" data-action="edit-row" data-id="${escapeHtml(item.id)}" aria-label="Editar ${escapeHtml(item.title)}">Editar</button></td>
     </tr>
-    <tr class="activity-details" data-details="${escapeHtml(item.id)}" hidden><td colspan="7"><div class="table-activities">${activities}</div></td></tr>`;
+    ${activities}`;
 }
 
 function groupTableItems(items) {
@@ -697,6 +751,7 @@ function updateCrudButtons() {
   $("#editProjectButton").disabled = !hasProject;
   $("#deleteProjectButton").disabled = !hasProject || !isAdmin();
   $("#newDeliverableButton").disabled = !hasProject;
+  $("#importScheduleButton").disabled = !hasProject || !canImportSchedule(activeProject());
   $("#pdfReportButton").disabled = !hasProject;
   $("#excelReportButton").disabled = !hasProject;
 }
@@ -838,6 +893,7 @@ function clearActivityInputs() {
   $("#activityTextInput").value = "";
   renderTeamOptions($("#activityOwnerInput"), "");
   $("#activityDueInput").value = "";
+  $("#activityPriorityInput").value = "Media";
 }
 
 function renderActivitiesEditor() {
@@ -896,6 +952,7 @@ function addActivityFromInputs() {
     text,
     owner: $("#activityOwnerInput").value,
     due: $("#activityDueInput").value,
+    priority: $("#activityPriorityInput").value,
     done: false,
   });
   clearActivityInputs();
@@ -938,6 +995,48 @@ $("#teamList").addEventListener("click", (event) => {
   editingTeam.splice(Number(event.target.dataset.index), 1);
   renderTeamEditor();
 });
+function canImportSchedule(project) {
+  return Boolean(project && state.currentUser && (isAdmin() || isLeader() && normalizeEmail(project.leaderEmail) === normalizeEmail(state.currentUser.email)));
+}
+
+const openScheduleImport = installScheduleImport({
+  getProject: activeProject,
+  getUsers: () => projectOwners(activeProject() || {}),
+  canEdit: canImportSchedule,
+  commit: async (request) => {
+    setSyncStatus("Importando...", "syncing");
+    try {
+      const result = await commitSchedule({
+        request, user: state.currentUser,
+        projectRef: projectDoc(request.project.id), profileRef: userDoc(state.currentUser.uid),
+        runTransaction: callback => runTransaction(db, callback),
+        normalize: normalizeProject, timestamp: serverTimestamp,
+      });
+      let saved;
+      try {
+        const snapshot = await getDocFromServer(projectDoc(request.project.id));
+        saved = verifyScheduleResult(snapshot.exists() ? snapshot.data() : null, result);
+      } catch (error) {
+        const verificationError = new Error(`Firestore acepto el guardado, pero no se pudo verificar la lectura: ${error.message}. Cierra el asistente y recarga el proyecto antes de repetir la importacion.`);
+        verificationError.committed = true;
+        throw verificationError;
+      }
+      const refreshed = normalizeProject(saved, request.project.id);
+      const index = state.projects.findIndex(project => project.id === refreshed.id);
+      if (index >= 0) state.projects[index] = refreshed;
+      else state.projects.push(refreshed);
+      state.activeProjectId = refreshed.id;
+      state.search = "";
+      state.filters = { status: "all", priority: "all", owner: "all", risk: "all" };
+      state.view = "table";
+      $("#searchInput").value = "";
+      render();
+      setSyncStatus("Sincronizado", "online");
+      return { ...result, savedProject: { title: refreshed.title, deliverables: refreshed.deliverables.length, activities: refreshed.deliverables.reduce((total, item) => total + item.activities.length, 0) } };
+    } catch (error) { setSyncStatus("No se importo", "local"); throw error; }
+  },
+});
+$("#importScheduleButton").addEventListener("click", openScheduleImport);
 $("#newDeliverableButton").addEventListener("click", () => openDeliverableDialog());
 $("#pdfReportButton").addEventListener("click", () => exportExecutivePdf(activeProject(), columns));
 $("#excelReportButton").addEventListener("click", () => exportDetailedExcel(activeProject(), columns));
@@ -1018,6 +1117,7 @@ $("#deliverableForm").addEventListener("submit", async (e) => {
   if (!project) return;
   const id = $("#deliverableId").value || crypto.randomUUID();
   const item = normalizeDeliverable({
+    ...(project.deliverables.find((entry) => entry.id === id) || {}),
     id,
     title: $("#deliverableTitleInput").value.trim(),
     description: $("#deliverableDescriptionInput").value.trim(),
@@ -1043,6 +1143,29 @@ $("#deleteDeliverableButton").addEventListener("click", async () => {
   $("#deliverableDialog").close();
   render();
 });
+let activitySaveBusy = false;
+$("#closeActivityEdit").onclick = $("#cancelActivityEdit").onclick = () => { if (!activitySaveBusy) $("#activityEditDialog").close(); };
+$("#activityEditDialog").addEventListener("cancel", event => { if (activitySaveBusy) event.preventDefault(); });
+$("#activityEditDialog").addEventListener("close", () => { editingActivity = null; });
+$("#activityEditForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!editingActivity || activitySaveBusy) return;
+  const text = $("#activityEditText").value.trim();
+  if (!text) { $("#activityEditMessage").textContent = "Escribe el nombre de la actividad."; return; }
+  activitySaveBusy = true;
+  const buttons = $("#activityEditForm").querySelectorAll("button");
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    await saveActivityPatch(editingActivity.projectId, editingActivity.itemId, editingActivity.index, {
+      text, owner: $("#activityEditOwner").value, due: $("#activityEditDue").value,
+      done: $("#activityEditStatus").value === "done", notes: $("#activityEditNotes").value.trim(),
+      priority: $("#activityEditPriority").value,
+    }, editingActivity.original);
+    $("#activityEditDialog").close();
+  } catch (error) { $("#activityEditMessage").textContent = error.message; setSyncStatus("Error al guardar actividad", "local"); }
+  finally { activitySaveBusy = false; buttons.forEach(button => { button.disabled = false; }); }
+});
+
 if (appVersionBadge) appVersionBadge.textContent = `v${appVersion}`;
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js"));
 

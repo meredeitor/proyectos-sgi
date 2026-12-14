@@ -8,7 +8,7 @@
     <link rel="icon" href="favicon.ico" sizes="any" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css?v=32" />
+    <link rel="stylesheet" href="styles.css?v=40" />
   </head>
   <body>
     <section id="authView" class="auth-view">
@@ -68,33 +68,30 @@
     </header>
 
     <main>
-      <section id="myWorkPanel" class="my-work-panel" aria-labelledby="myWorkTitle">
-        <div class="my-work-head">
-          <div><p class="eyebrow">Enfoque personal</p><h2 id="myWorkTitle">Mi trabajo</h2></div>
+      <details id="myWorkPanel" class="my-work-panel">
+        <summary class="my-work-head">
+          <h2 id="myWorkTitle">Mi trabajo</h2>
           <p id="myWorkSummary">Tus actividades y entregables pendientes.</p>
-        </div>
+        </summary>
+        <div class="my-work-content">
         <div id="myWorkMetrics" class="my-work-metrics"></div>
         <div id="myWorkList" class="my-work-list"></div>
-      </section>
+        </div>
+      </details>
       <section class="project-crud-panel">
         <div class="section-title">
-          <div>
-            <p class="eyebrow">Proyectos</p>
-            <h2>Selecciona el proyecto de trabajo</h2>
-          </div>
+          <label class="project-switcher">Proyecto<select id="projectsGrid" aria-label="Proyecto de trabajo"></select></label>
           <div class="crud-actions">
-            <button id="newProjectButton" class="primary">Nuevo proyecto</button>
-            <button id="editProjectButton" class="ghost" disabled>Editar proyecto</button>
-            <button id="deleteProjectButton" class="danger" disabled>Eliminar proyecto</button>
+            <button id="newProjectButton" class="primary" title="Nuevo proyecto">Nuevo</button>
+            <button id="editProjectButton" class="ghost" title="Editar proyecto" disabled>Editar</button>
+            <button id="deleteProjectButton" class="danger" title="Eliminar proyecto" disabled>Eliminar</button>
           </div>
         </div>
-        <div id="projectsGrid" class="projects-grid"></div>
       </section>
 
       <section class="overview-grid">
         <article class="project-summary">
           <div>
-            <p class="eyebrow">Proyecto activo</p>
             <h2 id="projectName">Sin proyecto seleccionado</h2>
             <p id="projectMeta">Crea o selecciona un proyecto para trabajar.</p>
           </div>
@@ -143,6 +140,7 @@
             <button id="excelReportButton" type="button" class="ghost report-button" disabled>Excel detallado</button>
           </div>
           <button id="newDeliverableButton" class="primary" disabled>Nuevo entregable</button>
+          <button id="importScheduleButton" class="ghost" disabled><span aria-hidden="true">&#8681;</span> Importar cronograma</button>
         </div>
       </section>
       <section id="tableView" class="table-view" aria-label="Tabla principal del proyecto"></section>
@@ -196,6 +194,7 @@
             <label>Actividad<input id="activityTextInput" maxlength="140" placeholder="Ej. Validar alcance" /></label>
             <label>Responsable<select id="activityOwnerInput"></select></label>
             <label>Fecha compromiso<input id="activityDueInput" type="date" /></label>
+            <label>Prioridad<select id="activityPriorityInput"><option>Alta</option><option selected>Media</option><option>Baja</option></select></label>
             <button id="addActivityButton" type="button" class="ghost">Agregar</button>
           </div>
           <div id="activitiesList" class="activities-list"></div>
@@ -206,6 +205,22 @@
           <button type="button" id="cancelDeliverableButton" class="ghost">Cancelar</button>
           <button class="primary">Guardar</button>
         </div>
+      </form>
+    </dialog>
+
+    <dialog id="activityEditDialog" aria-labelledby="activityEditTitle">
+      <form id="activityEditForm">
+        <div class="dialog-head"><h2 id="activityEditTitle">Editar actividad</h2><button type="button" id="closeActivityEdit" aria-label="Cerrar">&times;</button></div>
+        <label>Actividad<input id="activityEditText" required maxlength="500" /></label>
+        <div class="form-grid">
+          <label>Responsable<select id="activityEditOwner"></select></label>
+          <label>Fecha compromiso<input id="activityEditDue" type="date" /></label>
+          <label>Estado<select id="activityEditStatus"><option value="pending">Pendiente</option><option value="done">Completada</option></select></label>
+          <label>Prioridad<select id="activityEditPriority"><option>Alta</option><option selected>Media</option><option>Baja</option></select></label>
+        </div>
+        <label>Observaciones<textarea id="activityEditNotes" rows="4"></textarea></label>
+        <p id="activityEditMessage" role="status"></p>
+        <div class="dialog-actions"><span></span><button type="button" id="cancelActivityEdit" class="ghost">Cancelar</button><button type="submit" class="primary">Guardar actividad</button></div>
       </form>
     </dialog>
 
@@ -226,7 +241,7 @@
     </template>
     </div>
 
-    <script type="module" src="app.js?v=32"></script>
+    <script type="module" src="app.js?v=40"></script>
   </body>
 </html>
 

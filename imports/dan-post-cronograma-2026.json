@@ -1,0 +1,712 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-14",
+  "project": {
+    "title": "Limpieza de Datos SAP – Dan Post"
+  },
+  "notes": "Seguimiento lunes y miércoles. Depurar, estandarizar y validar estilos vigentes Dan Post en SAP: producto terminado, materiales, semielaborados, fases, secuencias, minutajes, consumos y costos.",
+  "deliverables": [
+    {
+      "code": "E01",
+      "title": "Depuración de estilos Dan Post",
+      "owner": "Joselyn Paz Loza",
+      "due": "2026-12-07",
+      "priority": "Alta",
+      "status": "En proceso",
+      "notes": "Criterio de cierre: listado definitivo de estilos vigentes y evidencia del congelamiento autorizado de estilos no vigentes.",
+      "originalDue": "2026-12-07",
+      "activities": [
+        {
+          "text": "Cotejar listado contra lista de precios",
+          "owner": "Joselyn Paz Loza",
+          "due": "2026-12-03",
+          "status": "Concluido"
+        },
+        {
+          "text": "Generar lista estandarizada de estilos",
+          "owner": "Viridiana Marín",
+          "due": "2026-12-04",
+          "status": "Concluido"
+        },
+        {
+          "text": "Enviar listado de estilos con dudas a Ventas",
+          "owner": "Viridiana Marín",
+          "due": "2026-12-07",
+          "status": "Concluido"
+        },
+        {
+          "text": "Revisar listado y enviar retroalimentación a Desarrollo",
+          "owner": "Joselyn Paz Loza",
+          "due": "2026-12-08",
+          "status": "Concluido"
+        },
+        {
+          "text": "Enviar listado revisado a los involucrados",
+          "owner": "Viridiana Marín",
+          "due": "2026-12-08",
+          "status": "Concluido"
+        },
+        {
+          "text": "Realizar cruce de información con listado de estilos",
+          "owner": "Soraya Rodríguez",
+          "due": "2026-12-09",
+          "status": "Pendiente de confirmar"
+        },
+        {
+          "text": "Congelar estilos no vigentes",
+          "owner": "Soraya Rodríguez",
+          "due": "2026-12-09",
+          "status": "Pendiente de confirmar"
+        }
+      ]
+    },
+    {
+      "code": "E02",
+      "title": "Listado de materiales vigentes",
+      "owner": "Montserrat Campos",
+      "due": "2026-12-16",
+      "priority": "Alta",
+      "status": "En proceso",
+      "notes": "Durante la revisión de la información extraída de SAP se identificaron registros correspondientes a marcas propias, fuera del alcance del proyecto, lo que generó retrabajo y afectó las actividades subsecuentes.",
+      "activities": [
+        {
+          "text": "Enviar listado de estilos activos a TI",
+          "owner": "Liliana Marín",
+          "due": "2026-12-09",
+          "status": "Concluido"
+        },
+        {
+          "text": "Realizar cruce de información en SAP",
+          "owner": "Saúl Hernández",
+          "due": "2026-12-09",
+          "status": "Entregado con observaciones"
+        },
+        {
+          "text": "Revisar y depurar información fuera del alcance del proyecto",
+          "owner": "Montserrat Campos",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Validar materiales asociados a estilos vigentes",
+          "owner": "Montserrat Campos",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Consolidar y enviar listado definitivo a Compras",
+          "owner": "Montserrat Campos",
+          "due": "2026-12-16",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "code": "E03",
+      "title": "Listado de semielaborados vigentes",
+      "owner": "Dolores Segura",
+      "due": "2026-12-16",
+      "priority": "Alta",
+      "status": "planned",
+      "notes": "",
+      "activities": [
+        {
+          "text": "Revisar listado de semielaborados",
+          "owner": "Dolores Segura",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Identificar semielaborados asociados a estilos vigentes",
+          "owner": "Dolores Segura",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Excluir información fuera del alcance",
+          "owner": "Dolores Segura",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Identificar inconsistencias",
+          "owner": "Dolores Segura",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Consolidar y enviar listado definitivo",
+          "owner": "Dolores Segura",
+          "due": "2026-12-16",
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "code": "E04",
+      "title": "Depuración de atributos de producto terminado",
+      "owner": "Vanessa Hernández",
+      "due": null,
+      "priority": "Alta",
+      "status": "planned",
+      "notes": "Cierre definitivo por definir. El 16/12/2026 corresponde al listado intermedio.",
+      "intermediateDue": "2026-12-16",
+      "activities": [
+        {
+          "text": "Enviar enlace de fotografías a Desarrollo",
+          "owner": "Joselyn Paz Loza",
+          "due": "2026-12-09",
+          "status": "Concluido"
+        },
+        {
+          "text": "Revisar atributo Marca",
+          "owner": "Vanessa Hernández",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Revisar atributo Familia",
+          "owner": "Vanessa Hernández",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Revisar atributo Línea",
+          "owner": "Vanessa Hernández",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Revisar tipo de construcción",
+          "owner": "Vanessa Hernández",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Revisar atributos adicionales",
+          "owner": "Vanessa Hernández",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Consolidar y enviar listado de atributos",
+          "owner": "Vanessa Hernández",
+          "due": "2026-12-16",
+          "status": "planned"
+        },
+        {
+          "text": "Actualizar atributos en SAP",
+          "owner": "Área autorizada",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Validar atributos actualizados",
+          "owner": "Desarrollo",
+          "due": null,
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "code": "E05",
+      "title": "Depuración de fases y secuencias de fabricación",
+      "owner": "Alexis Ojeda",
+      "due": null,
+      "priority": "Alta",
+      "status": "planned",
+      "notes": "Responsables confirmados: Alexis Ojeda y Roberto Orozco. Área: Ingeniería de Proceso. Alexis se presenta como principal para revisión manual; conservar la referencia de Roberto Orozco. Cierre definitivo por definir.",
+      "activities": [
+        {
+          "text": "Recibir listado definitivo de estilos",
+          "owner": "Alexis Ojeda",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Revisar y dimensionar universo de estilos",
+          "owner": "Alexis Ojeda",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Determinar carga de trabajo",
+          "owner": "Alexis Ojeda",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Presentar tiempo estimado de entrega de fases depuradas",
+          "owner": "Alexis Ojeda",
+          "due": "2026-12-16",
+          "status": "planned"
+        },
+        {
+          "text": "Revisar fases por estilo",
+          "owner": "Alexis Ojeda",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Identificar fases incorrectas, faltantes o duplicadas",
+          "owner": "Alexis Ojeda",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Validar secuencias de fabricación",
+          "owner": "Alexis Ojeda",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Consolidar listado de fases depuradas",
+          "owner": "Alexis Ojeda",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Actualizar fases en SAP",
+          "owner": "Alexis Ojeda",
+          "due": null,
+          "status": "planned"
+        },
+        {
+          "text": "Validar información actualizada",
+          "owner": "Alexis Ojeda",
+          "due": null,
+          "status": "planned"
+        }
+      ]
+    },
+    {
+      "code": "E06",
+      "title": "Depuración de minutajes",
+      "owner": "",
+      "due": null,
+      "priority": "Alta",
+      "status": "planned",
+      "notes": "",
+      "proposedOwner": "Ingeniería de Proceso",
+      "activities": [
+        {
+          "text": "Extraer minutajes actuales",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Proceso"
+        },
+        {
+          "text": "Identificar minutajes incorrectos o faltantes",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Proceso"
+        },
+        {
+          "text": "Validar minutajes contra estándares",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Proceso"
+        },
+        {
+          "text": "Identificar operaciones que requieren estudios de tiempos",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Proceso"
+        },
+        {
+          "text": "Consolidar minutajes corregidos",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Proceso"
+        },
+        {
+          "text": "Actualizar información en SAP",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Proceso"
+        },
+        {
+          "text": "Validar información actualizada",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Proceso"
+        }
+      ]
+    },
+    {
+      "code": "E07",
+      "title": "Depuración de atributos de materiales",
+      "owner": "",
+      "due": null,
+      "priority": "Alta",
+      "status": "planned",
+      "notes": "",
+      "proposedOwner": "Compras",
+      "activities": [
+        {
+          "text": "Recibir listado de materiales vigentes",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras"
+        },
+        {
+          "text": "Validar familia",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras"
+        },
+        {
+          "text": "Validar clase",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras"
+        },
+        {
+          "text": "Validar categoría",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras"
+        },
+        {
+          "text": "Validar proveedores asociados",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras"
+        },
+        {
+          "text": "Validar forma de corte de pieles exóticas",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras"
+        },
+        {
+          "text": "Identificar materiales duplicados",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras"
+        },
+        {
+          "text": "Consolidar correcciones",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras"
+        },
+        {
+          "text": "Actualizar atributos en SAP",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras"
+        },
+        {
+          "text": "Validar información actualizada",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras"
+        }
+      ]
+    },
+    {
+      "code": "E08",
+      "title": "Validación de consumos de materiales",
+      "owner": "",
+      "due": null,
+      "priority": "Alta",
+      "status": "planned",
+      "notes": "",
+      "proposedOwner": "Ingeniería de Producto",
+      "activities": [
+        {
+          "text": "Obtener listas de materiales por estilo",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Producto"
+        },
+        {
+          "text": "Revisar materiales y semielaborados asociados",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Producto"
+        },
+        {
+          "text": "Validar unidades de medida",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Producto"
+        },
+        {
+          "text": "Revisar consumos registrados",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Producto"
+        },
+        {
+          "text": "Identificar consumos incorrectos o faltantes",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Producto"
+        },
+        {
+          "text": "Consolidar consumos corregidos",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Producto"
+        },
+        {
+          "text": "Actualizar listas de materiales en SAP",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Producto"
+        },
+        {
+          "text": "Validar consumos actualizados",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Ingeniería de Producto"
+        }
+      ]
+    },
+    {
+      "code": "E09",
+      "title": "Validación de costos de materiales",
+      "owner": "",
+      "due": null,
+      "priority": "Alta",
+      "status": "planned",
+      "notes": "",
+      "proposedOwner": "Compras e Ingeniería de Costos",
+      "activities": [
+        {
+          "text": "Obtener costos actuales",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras e Ingeniería de Costos"
+        },
+        {
+          "text": "Validar precios con proveedores",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras e Ingeniería de Costos"
+        },
+        {
+          "text": "Identificar costos incorrectos o desactualizados",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras e Ingeniería de Costos"
+        },
+        {
+          "text": "Validar unidades de compra y conversiones",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras e Ingeniería de Costos"
+        },
+        {
+          "text": "Consolidar costos validados",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras e Ingeniería de Costos"
+        },
+        {
+          "text": "Actualizar costos en SAP",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras e Ingeniería de Costos"
+        },
+        {
+          "text": "Evaluar impacto en el costo del producto terminado",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras e Ingeniería de Costos"
+        }
+      ]
+    },
+    {
+      "code": "E10",
+      "title": "Depuración de materiales no vigentes e inventarios",
+      "owner": "",
+      "due": null,
+      "priority": "Alta",
+      "status": "planned",
+      "notes": "",
+      "proposedOwner": "Compras y Almacén",
+      "activities": [
+        {
+          "text": "Identificar materiales no asociados a estilos vigentes",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras y Almacén"
+        },
+        {
+          "text": "Validar utilización en otros clientes y marcas",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras y Almacén"
+        },
+        {
+          "text": "Identificar existencias",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras y Almacén"
+        },
+        {
+          "text": "Evaluar inventarios y movimientos",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras y Almacén"
+        },
+        {
+          "text": "Evaluar órdenes de compra abiertas",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras y Almacén"
+        },
+        {
+          "text": "Definir disposición de inventarios",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras y Almacén"
+        },
+        {
+          "text": "Autorizar baja o congelamiento",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras y Almacén"
+        },
+        {
+          "text": "Ejecutar congelamiento autorizado en SAP",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras y Almacén"
+        },
+        {
+          "text": "Validar resultado",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Compras y Almacén"
+        }
+      ]
+    },
+    {
+      "code": "E11",
+      "title": "Validación integral de información SAP",
+      "owner": "",
+      "due": null,
+      "priority": "Alta",
+      "status": "planned",
+      "notes": "",
+      "proposedOwner": "Equipo del proyecto",
+      "activities": [
+        {
+          "text": "Generar extracción final de SAP",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Equipo del proyecto"
+        },
+        {
+          "text": "Validar alcance de la extracción",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Equipo del proyecto"
+        },
+        {
+          "text": "Validar estilos y atributos",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Equipo del proyecto"
+        },
+        {
+          "text": "Validar materiales y semielaborados",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Equipo del proyecto"
+        },
+        {
+          "text": "Validar fases, secuencias y minutajes",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Equipo del proyecto"
+        },
+        {
+          "text": "Validar consumos",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Equipo del proyecto"
+        },
+        {
+          "text": "Validar costos",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Equipo del proyecto"
+        },
+        {
+          "text": "Comparar información inicial contra información final",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Equipo del proyecto"
+        },
+        {
+          "text": "Documentar resultados y lecciones aprendidas",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Equipo del proyecto"
+        },
+        {
+          "text": "Validar cierre del proyecto",
+          "owner": "",
+          "due": null,
+          "status": "planned",
+          "proposedOwner": "Equipo del proyecto"
+        }
+      ]
+    }
+  ]
+}
