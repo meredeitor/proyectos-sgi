@@ -1,0 +1,47 @@
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #fff; color: #344054; font: 12px Arial, sans-serif; }
+#viewerToolbar { height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid #e4e7ec; }
+#viewerProject { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+#viewerToolbar > div { display: flex; gap: 5px; flex-shrink: 0; }
+#viewerToolbar button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #dce2ea; border-radius: 5px; background: #f8fafc; color: #344054; padding: 0; cursor: pointer; font-size: 18px; }
+#workSpace { width: 100%; height: calc(100% - 44px); margin: 0; padding: 0; }
+#TWGanttArea { border: 0 !important; }
+.taskEditRow input { cursor: default; font-family: Arial, sans-serif; font-size: 12px; }
+.taskEditRow input[readonly] { opacity: 1 !important; color: #344054 !important; background: transparent !important; }
+.taskEditRow input:focus { background: #f8fafc; outline: 1px solid #98a2b3; }
+.gdfColHeader { font-size: 11px; color: #667085; background: #f8fafc; }
+.taskEditRow .taskAssigs { font-size: 11px; }
+.taskRowIndex { color: #98a2b3; }
+#viewerError { padding: 12px; color: #b42318; }
+svg .taskLabel { font-family: Arial, sans-serif; }
+.plan-task-edit { width: 26px; height: 26px; padding: 0; border: 1px solid #dce2ea; border-radius: 4px; background: #fff; color: #2563eb; cursor: pointer; }
+.plan-task-edit:disabled { opacity: .25; cursor: default; }
+.plan-draggable { cursor: grab; touch-action: none; }
+.plan-resize-grip { opacity: .5; cursor: ew-resize; }
+#viewerToolbar #criticalToggle { width: auto; padding: 0 7px; font-size: 11px; }
+#criticalToggle[aria-pressed="true"] { background: #fee2e2; border-color: #e5484d; color: #991b1b; }
+#criticalToggle:disabled { opacity: .5; cursor: default; }
+.taskBox.critical .taskLayout { stroke: #dc2626; stroke-width: 3; }
+.taskBox.critical:not(.plan-milestone) .taskLayout { fill: #fecaca !important; }
+.critical-row td { box-shadow: inset 0 -1px #fecaca; }
+.taskBox.plan-milestone { overflow: visible; }
+.plan-milestone > rect, .plan-milestone > image { display: none; }
+.plan-milestone-diamond { fill: #7eb6fa; stroke: #377cce; stroke-width: 1; }
+.plan-milestone[status="STATUS_DONE"] .plan-milestone-diamond { fill: #08a878; }
+.plan-milestone.critical .plan-milestone-diamond { fill: #fca5a5; stroke: #dc2626; stroke-width: 2; }
+@media(max-width:500px){#viewerProject{display:none;}#viewerToolbar{justify-content:flex-end;}}
+
+.taskBox:not(.critical):not(.plan-milestone) .taskLayout { fill: #93c5fd !important; stroke: #60a5fa; }
+.taskBox[status="STATUS_DONE"]:not(.critical):not(.plan-milestone) .taskLayout { fill: #86d9b4 !important; stroke: #36a879; }
+.splitElement { background-color: #fff; }
+.vSplitBar { background-color: #edf5ff; }
+.gdfColHeader { background: #f0f7ff; color: #355c88; }
+.taskEditRow, .gdfTable { background: #fff; }
+.gdfTable .gdfCell { border-color: #edf0f3; }
+.gdfTable th:nth-child(1), .gdfTable th:nth-child(2), .gdfTable th:nth-child(4),
+.gdfTable th:nth-child(7), .gdfTable th:nth-child(8),
+.taskEditRow > :nth-child(1), .taskEditRow > :nth-child(2), .taskEditRow > :nth-child(4),
+.taskEditRow > :nth-child(7), .taskEditRow > :nth-child(8) { display: none; }
+.gdfTable .taskAssigs { color: #727982; }
+.gdfColHeader { white-space: normal; line-height: 1.25; padding: 5px; }
+.gdfTable td.taskAssigs { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }

@@ -1,4 +1,4 @@
-﻿# Caborca Projects
+# STC Projects
 
 Flujo implementado:
 
@@ -10,9 +10,9 @@ Flujo implementado:
 6. Al completar todos los entregables se completa el proyecto.
 7. Cada proyecto tiene su propio equipo, y ese equipo alimenta los responsables.
 
-Caborca Projects guarda datos en Firebase Firestore y funciona como PWA.
+STC Projects guarda datos en Firebase Firestore y funciona como PWA.
 
-Marca: Caborca Suite.
+Marca: STC Suite.
 
 Autenticación y roles:
 

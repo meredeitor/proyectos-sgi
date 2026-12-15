@@ -3,22 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0b1220" />
-    <title>Caborca Projects</title>
-    <link rel="icon" href="favicon.ico" sizes="any" />
-    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#2563eb" />
+    <title>STC Projects</title>
+    <link rel="icon" href="stc-emblem.png" type="image/png" />
+    <link rel="apple-touch-icon" href="stc-emblem.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css?v=40" />
+    <link rel="stylesheet" href="styles.css?v=59" />
   </head>
   <body>
     <section id="authView" class="auth-view">
       <article class="auth-card">
         <div class="auth-brand">
-          <span>CP</span>
+          <img class="stc-logo" src="stc-emblem.png" alt="Logo STC" width="72" height="72" />
           <div>
             <p class="eyebrow">Acceso seguro</p>
-            <h1>Caborca Projects</h1>
-            <p>Caborca Suite para controlar proyectos, entregables y actividades.</p>
+            <h1>STC Projects</h1>
+            <p>STC Suite para controlar proyectos, entregables y actividades.</p>
           </div>
         </div>
 
@@ -53,22 +53,22 @@
     <div id="appShell" hidden>
     <header class="topbar">
       <div class="brand">
-        <span>CP</span>
+        <img class="stc-logo" src="stc-emblem.png" alt="Logo STC" width="42" height="42" />
         <div>
-          <h1>Caborca Projects <span id="appVersion" class="version-badge"></span></h1>
-          <p>Caborca Suite</p>
+          <h1>STC Projects <span id="appVersion" class="version-badge"></span></h1>
+          <p>STC Suite</p>
         </div>
       </div>
       <div class="top-actions">
         <span id="syncStatus" class="sync-status" data-tone="syncing">Conectando...</span>
         <span id="currentUserLabel" class="user-chip"></span>
-        <button id="manageUsersButton" class="ghost" hidden>Usuarios</button>
-        <button id="signOutButton" class="ghost">Salir</button>
+        <button id="signOutButton" class="ghost" type="button" aria-label="Cerrar sesión" data-tooltip="Cerrar sesión"><i data-lucide="log-out" aria-hidden="true"></i></button>
       </div>
     </header>
 
     <main>
-      <details id="myWorkPanel" class="my-work-panel">
+      <!-- Temporarily hidden; keep the module available for reactivation. -->
+      <details id="myWorkPanel" class="my-work-panel" hidden>
         <summary class="my-work-head">
           <h2 id="myWorkTitle">Mi trabajo</h2>
           <p id="myWorkSummary">Tus actividades y entregables pendientes.</p>
@@ -78,23 +78,17 @@
         <div id="myWorkList" class="my-work-list"></div>
         </div>
       </details>
-      <section class="project-crud-panel">
+      <section class="workspace-ribbon" aria-label="Herramientas del proyecto">
+      <section class="project-crud-panel ribbon-group">
         <div class="section-title">
-          <label class="project-switcher">Proyecto<select id="projectsGrid" aria-label="Proyecto de trabajo"></select></label>
+          <label class="project-switcher"><span class="project-label-line"><span>Proyecto</span><small id="projectMeta"></small></span><select id="projectsGrid" aria-label="Proyecto de trabajo"></select></label>
           <div class="crud-actions">
-            <button id="newProjectButton" class="primary" title="Nuevo proyecto">Nuevo</button>
-            <button id="editProjectButton" class="ghost" title="Editar proyecto" disabled>Editar</button>
-            <button id="deleteProjectButton" class="danger" title="Eliminar proyecto" disabled>Eliminar</button>
+            <button id="newProjectButton" class="ghost ribbon-icon" title="Nuevo proyecto" aria-label="Nuevo proyecto"><i data-lucide="folder-plus" aria-hidden="true"></i></button>
+            <button id="editProjectButton" class="ghost ribbon-icon" title="Editar proyecto" aria-label="Editar proyecto" disabled><i data-lucide="pencil" aria-hidden="true"></i></button>
           </div>
         </div>
-      </section>
-
       <section class="overview-grid">
         <article class="project-summary">
-          <div>
-            <h2 id="projectName">Sin proyecto seleccionado</h2>
-            <p id="projectMeta">Crea o selecciona un proyecto para trabajar.</p>
-          </div>
           <div class="project-progress">
             <strong id="projectPercent">0%</strong>
             <div class="track"><span id="projectProgressBar"></span></div>
@@ -108,44 +102,56 @@
           <article><span id="dueRisk">0</span><p>Riesgos</p></article>
         </section>
       </section>
+      </section>
 
-      <section class="control-panel" aria-label="Filtros y búsqueda">
+      <section class="control-panel ribbon-group" aria-label="Filtros y búsqueda">
+        <details id="filtersPanel" class="filters-panel">
+        <summary title="Filtros" aria-label="Filtros"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span id="filterCount"></span></summary>
         <div class="filters">
           <label>Estado<select id="statusFilter"></select></label>
           <label>Prioridad<select id="priorityFilter"><option value="all">Todas</option><option>Alta</option><option>Media</option><option>Baja</option></select></label>
           <label>Responsable<select id="ownerFilter"></select></label>
           <label>Riesgo<select id="riskFilter"><option value="all">Todos</option><option value="overdue">Vencidos</option><option value="soon">Por vencer</option><option value="healthy">En tiempo</option><option value="none">Sin fecha</option></select></label>
-          <button id="clearFiltersButton" class="ghost">Limpiar</button>
+          <button id="clearFiltersButton" class="ghost" title="Limpiar búsqueda y filtros" aria-label="Limpiar búsqueda y filtros"><i data-lucide="filter-x" aria-hidden="true"></i></button>
         </div>
+        </details>
         <div class="search-panel">
           <label>
             Buscar
-            <input id="searchInput" type="search" placeholder="Buscar entregable, actividad, responsable..." />
+            <input id="searchInput" type="search" placeholder="Buscar..." aria-label="Buscar entregable, actividad o responsable" />
           </label>
         </div>
       </section>
 
             <section class="board-head">
-        <div>
-          <h2>Plan de proyecto</h2>
+        <div class="ribbon-group ribbon-views">
+          <h2>Vistas</h2>
           <div class="view-tabs" role="tablist" aria-label="Vista del proyecto">
-            <button id="tableViewButton" type="button" class="view-tab is-active">Tabla principal</button>
-            <button id="ganttViewButton" type="button" class="view-tab">Gantt</button>
-            <button id="kanbanViewButton" type="button" class="view-tab">Kanban</button>
+            <button id="tableViewButton" type="button" class="view-tab is-active" title="Tabla principal" aria-label="Tabla principal"><i data-lucide="table-2" aria-hidden="true"></i></button>
+            <button id="ganttViewButton" type="button" class="view-tab" title="Gantt" aria-label="Gantt"><i data-lucide="chart-gantt" aria-hidden="true"></i></button>
+            <button id="kanbanViewButton" type="button" class="view-tab" title="Kanban" aria-label="Kanban"><i data-lucide="columns-3" aria-hidden="true"></i></button>
           </div>
         </div>
-        <div class="board-actions">
-          <div class="report-actions" aria-label="Exportar reporte">
-            <button id="pdfReportButton" type="button" class="ghost report-button" disabled>PDF ejecutivo</button>
-            <button id="excelReportButton" type="button" class="ghost report-button" disabled>Excel detallado</button>
-          </div>
-          <button id="newDeliverableButton" class="primary" disabled>Nuevo entregable</button>
-          <button id="importScheduleButton" class="ghost" disabled><span aria-hidden="true">&#8681;</span> Importar cronograma</button>
+        <div class="board-actions ribbon-group">
+          <span class="ribbon-label">Organizar</span>
+          <button id="newDeliverableButton" class="primary" title="Nuevo entregable" aria-label="Nuevo entregable" disabled><i data-lucide="list-plus" aria-hidden="true"></i></button>
+          <button id="importScheduleButton" class="ghost" title="Importar cronograma" aria-label="Importar cronograma" disabled><i data-lucide="file-input" aria-hidden="true"></i></button>
         </div>
+        <div class="ribbon-reports ribbon-group">
+          <span class="ribbon-label">Reportes</span>
+          <button id="pdfReportButton" type="button" class="ghost report-button" title="PDF ejecutivo" aria-label="PDF ejecutivo" disabled><i data-lucide="file-down" aria-hidden="true"></i></button>
+          <button id="excelReportButton" type="button" class="ghost report-button" title="Excel detallado" aria-label="Excel detallado" disabled><i data-lucide="file-spreadsheet" aria-hidden="true"></i></button>
+        </div>
+        <div class="ribbon-options ribbon-group">
+            <span class="ribbon-label">Administrar</span>
+            <button id="manageUsersButton" class="ghost" title="Usuarios" aria-label="Usuarios" hidden><i data-lucide="users" aria-hidden="true"></i></button>
+            <button id="deleteProjectButton" class="ghost ribbon-delete" title="Eliminar proyecto" aria-label="Eliminar proyecto" disabled><i data-lucide="trash-2" aria-hidden="true"></i></button>
+        </div>
+      </section>
       </section>
       <section id="tableView" class="table-view" aria-label="Tabla principal del proyecto"></section>
       <section id="board" class="board" aria-label="Entregables del proyecto" hidden></section>
-      <section id="ganttView" class="gantt-view" aria-label="Diagrama de Gantt" hidden></section>
+      <section id="ganttView" class="advanced-gantt-view" aria-label="Gantt y planificacion" hidden></section>
     </main>
 
     <dialog id="projectDialog">
@@ -241,7 +247,8 @@
     </template>
     </div>
 
-    <script type="module" src="app.js?v=40"></script>
+    <script src="vendor/lucide.min.js"></script>
+    <script type="module" src="app.js?v=59"></script>
   </body>
 </html>
 

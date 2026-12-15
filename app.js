@@ -1,11 +1,14 @@
 ﻿import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
 import { createUserWithEmailAndPassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
-import { exportDetailedExcel, exportExecutivePdf } from "./reports.js?v=32";
+import { exportDetailedExcel, exportExecutivePdf } from "./reports.js?v=57";
+import { deliverableProgress as activityProgress, projectProgress } from "./project-progress.mjs?v=57";
 import { runTransaction, getDocFromServer } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 import { installScheduleImport } from "./schedule-import.js?v=40";
 import { commitSchedule, verifyScheduleResult, scheduleRevision } from "./schedule-store.mjs?v=40";
 import { projectOwners } from "./schedule-core.mjs?v=40";
+import { installAdvancedGantt } from "./advanced-gantt.js?v=47";
+import { saveGanttPlan, verifyGanttPlan } from "./advanced-gantt-store.mjs?v=43";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBeC4HJ5l8Z9EdstgguKQOWzVWkxfAncOo",
@@ -21,7 +24,7 @@ const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
 const projectsRef = collection(db, "projects");
 const usersRef = collection(db, "users");
-const appVersion = "40";
+const appVersion = "59";
 
 const columns = [
   { id: "planned", title: "Planeado", hint: "Entregables definidos" },
@@ -57,6 +60,36 @@ const cardTemplate = $("#cardTemplate");
 const statusFilter = $("#statusFilter");
 const ownerFilter = $("#ownerFilter");
 const appVersionBadge = $("#appVersion");
+const renderAdvancedGantt = installAdvancedGantt($("#ganttView"), {
+  canEdit: canImportSchedule,
+  commit: commitAdvancedPlan,
+  onSaved: project => {
+    if (!state.currentUser) return;
+    const index = state.projects.findIndex(entry => entry.id === project.id);
+    if (index >= 0) state.projects[index] = project;
+    state.activeProjectId = project.id;
+    render();
+  },
+});
+
+async function commitAdvancedPlan(request) {
+  const user = state.currentUser;
+  if (!user || !canImportSchedule(state.projects.find(project => project.id === request.projectId))) throw Error("No tienes permiso para guardar estas fechas.");
+  setSyncStatus("Guardando fechas...", "syncing");
+  try {
+    const result = await saveGanttPlan({ request, user, projectRef: projectDoc(request.projectId), profileRef: userDoc(user.uid), runTransaction: callback => runTransaction(db, callback), timestamp: serverTimestamp });
+    try {
+      const snapshot = await getDocFromServer(projectDoc(request.projectId));
+      const saved = verifyGanttPlan(snapshot.exists() ? snapshot.data() : null, result);
+      setSyncStatus("Sincronizado", "online");
+      return normalizeProject(saved, request.projectId);
+    } catch (error) {
+      const verificationError = new Error(`Firestore acepto las fechas, pero no se pudo verificar el resultado: ${error.message}. Recarga el proyecto antes de repetir el guardado.`);
+      verificationError.committed = true;
+      throw verificationError;
+    }
+  } catch (error) { setSyncStatus("Revisar guardado de fechas", "local"); throw error; }
+}
 
 const roleLabels = { admin: "Admin", leader: "Lider de Proyecto" };
 const statusLabels = { pending: "Pendiente", active: "Activo", disabled: "Bloqueado" };
@@ -285,8 +318,8 @@ function render() {
   renderMetrics();
   renderBoard();
   renderTable();
-  renderGantt();
   updateViewMode();
+  if (state.view === "gantt") renderAdvancedGantt(activeProject());
   updateCrudButtons();
 }
 
@@ -399,20 +432,20 @@ function renderFilters() {
   });
   if (!owners.includes(state.filters.owner) && state.filters.owner !== "all") state.filters.owner = "all";
   ownerFilter.value = state.filters.owner;
+  const activeFilters = Object.values(state.filters).filter(value => value !== "all").length;
+  $("#filterCount").textContent = activeFilters ? String(activeFilters) : "";
 }
 
 function renderProjectSummary() {
   const project = activeProject();
   if (!project) {
-    $("#projectName").textContent = "Sin proyecto seleccionado";
     $("#projectMeta").textContent = state.ready ? "Crea o selecciona un proyecto para trabajar." : "Esperando permisos de Firestore.";
     $("#projectPercent").textContent = "0%";
     $("#projectProgressBar").style.width = "0%";
     return;
   }
   const stats = projectStats(project);
-  $("#projectName").textContent = project.title;
-  $("#projectMeta").textContent = `${project.client || "Sin cliente"} · ${stats.doneDeliverables}/${stats.totalDeliverables} entregables · ${stats.doneActivities}/${stats.totalActivities} actividades`;
+  $("#projectMeta").textContent = project.client || "Sin cliente o area";
   $("#projectPercent").textContent = `${stats.percent}%`;
   $("#projectProgressBar").style.width = `${stats.percent}%`;
 }
@@ -510,6 +543,7 @@ function renderTable() {
         <tbody>${group.items.map(tableRowHtml).join("")}</tbody>
       </table></div>
     </section>`).join("");
+  window.lucide.createIcons({ attrs: { "aria-hidden": "true", focusable: "false" } });
   table.querySelectorAll('[data-action="toggle-row"]').forEach((button) => button.addEventListener("click", () => {
     const details = table.querySelectorAll(`[data-details="${CSS.escape(button.dataset.id)}"]`);
     const expanded = button.getAttribute("aria-expanded") === "true";
@@ -544,15 +578,7 @@ function renderTable() {
     const item = project?.deliverables.find(entry => entry.id === button.dataset.id);
     const index = Number(button.dataset.index), activity = item?.activities[index];
     if (!activity || !canImportSchedule(project)) return;
-    editingActivity = { projectId: project.id, itemId: item.id, index, original: JSON.stringify(activity) };
-    $("#activityEditText").value = activity.text;
-    renderTeamOptions($("#activityEditOwner"), activity.owner);
-    $("#activityEditDue").value = activity.due || "";
-    $("#activityEditStatus").value = activity.done ? "done" : "pending";
-    $("#activityEditPriority").value = activity.priority || "Media";
-    $("#activityEditNotes").value = activity.notes || "";
-    $("#activityEditMessage").textContent = "";
-    $("#activityEditDialog").showModal();
+    openActivityEditor(activity, { projectId: project.id, itemId: item.id, index, original: JSON.stringify(activity) });
   }));
   table.querySelectorAll('[data-action="activity-inline"]').forEach(control => control.addEventListener("change", async () => {
     control.disabled = true;
@@ -597,7 +623,7 @@ function tableRowHtml(item) {
       <td class="status-cell" data-status="${activity.done ? "done" : "planned"}"><select class="inline-control inline-status" ${attrs} data-field="done" aria-label="Estado de actividad ${escapeHtml(activity.text)}"><option value="pending" ${activity.done ? "" : "selected"}>Pendiente</option><option value="done" ${activity.done ? "selected" : ""}>Completada</option></select></td>
       <td><select class="inline-control inline-priority" data-priority="${escapeHtml(activity.priority)}" ${attrs} data-field="priority" aria-label="Prioridad de actividad ${escapeHtml(activity.text)}">${["Alta", "Media", "Baja"].map(priority => `<option value="${priority}" ${priority === activity.priority ? "selected" : ""}>${priority}</option>`).join("")}</select></td>
       <td><div class="inline-date"><input class="inline-control" type="date" value="${escapeHtml(activity.due || "")}" ${attrs} data-field="due" aria-label="Fecha de actividad ${escapeHtml(activity.text)}"></div></td>
-      <td><button class="row-edit" type="button" data-action="edit-activity" data-id="${escapeHtml(item.id)}" data-index="${index}" aria-label="Editar actividad ${escapeHtml(activity.text)}">Editar</button></td>
+      <td><button class="row-edit" type="button" data-action="edit-activity" data-id="${escapeHtml(item.id)}" data-index="${index}" data-tooltip="Editar actividad" aria-label="Editar actividad ${escapeHtml(activity.text)}"><i data-lucide="pencil" aria-hidden="true"></i></button></td>
     </tr>`;
   }).join("");
   return `
@@ -608,7 +634,7 @@ function tableRowHtml(item) {
       <td class="status-cell" data-status="${escapeHtml(item.status)}"><select class="inline-control inline-status" data-action="inline-edit" data-field="status" data-id="${escapeHtml(item.id)}" aria-label="Estado de ${escapeHtml(item.title)}">${statusOptions}</select></td>
       <td><select class="inline-control inline-priority" data-priority="${escapeHtml(item.priority)}" data-action="inline-edit" data-field="priority" data-id="${escapeHtml(item.id)}" aria-label="Prioridad de ${escapeHtml(item.title)}">${priorityOptions}</select></td>
       <td><div class="inline-date"><input class="inline-control" type="date" value="${escapeHtml(item.due)}" data-action="inline-edit" data-field="due" data-id="${escapeHtml(item.id)}" aria-label="Vencimiento de ${escapeHtml(item.title)}"><small data-due="${escapeHtml(risk.state)}">${escapeHtml(risk.label)}</small></div></td>
-      <td><button class="row-edit" type="button" data-action="edit-row" data-id="${escapeHtml(item.id)}" aria-label="Editar ${escapeHtml(item.title)}">Editar</button></td>
+      <td><button class="row-edit" type="button" data-action="edit-row" data-id="${escapeHtml(item.id)}" data-tooltip="Editar entregable" aria-label="Editar ${escapeHtml(item.title)}"><i data-lucide="pencil" aria-hidden="true"></i></button></td>
     </tr>
     ${activities}`;
 }
@@ -642,63 +668,6 @@ function initials(value) {
   return String(value || "?").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 }
 
-function renderGantt() {
-  const gantt = $("#ganttView");
-  if (!gantt) return;
-  const project = activeProject();
-  const items = project ? filteredDeliverables() : [];
-  if (!project) {
-    gantt.innerHTML = '<p class="empty-state">Selecciona un proyecto para ver su Gantt.</p>';
-    return;
-  }
-  const dated = items.map((item) => {
-    const activityDates = item.activities.map((activity) => activity.due).filter(Boolean).sort();
-    const start = activityDates[0] || item.due || todayIso();
-    const end = item.due || activityDates[activityDates.length - 1] || start;
-    return { item, start, end: end < start ? start : end };
-  });
-  if (!dated.length) {
-    gantt.innerHTML = '<p class="empty-state">Este proyecto no tiene entregables para graficar.</p>';
-    return;
-  }
-  const minDate = dated.map((entry) => entry.start).sort()[0];
-  const maxDate = dated.map((entry) => entry.end).sort().at(-1);
-  const totalDays = Math.max(1, daysBetween(minDate, maxDate) + 1);
-  const ticks = buildGanttTicks(minDate, totalDays);
-  gantt.innerHTML = `
-    <div class="gantt-head">
-      <div><p class="eyebrow">Gantt</p><h3>${escapeHtml(project.title)}</h3></div>
-      <span>${formatDate(minDate)} - ${formatDate(maxDate)}</span>
-    </div>
-    <div class="gantt-scale">
-      <span>Entregable</span>
-      <div>${ticks.map((tick) => `<time style="left:${tick.left}%">${escapeHtml(tick.label)}</time>`).join("")}</div>
-    </div>
-    <div class="gantt-rows"></div>
-  `;
-  const rows = gantt.querySelector(".gantt-rows");
-  dated.forEach(({ item, start, end }) => {
-    const progress = activityProgress(item);
-    const left = (daysBetween(minDate, start) / totalDays) * 100;
-    const width = Math.max(4, ((daysBetween(start, end) + 1) / totalDays) * 100);
-    const row = document.createElement("article");
-    row.className = "gantt-row";
-    row.innerHTML = `
-      <div class="gantt-label">
-        <strong>${escapeHtml(item.title)}</strong>
-        <span>${escapeHtml(item.owner || "Sin responsable")} · ${progress.percent}%</span>
-      </div>
-      <div class="gantt-track">
-        <span class="gantt-bar" data-priority="${escapeHtml(item.priority)}" style="left:${left}%;width:${width}%"><i style="width:${progress.percent}%"></i></span>
-        ${item.activities.filter((activity) => activity.due).map((activity) => {
-          const markerLeft = (daysBetween(minDate, activity.due) / totalDays) * 100;
-          return `<span class="gantt-marker ${activity.done ? "is-done" : ""}" style="left:${markerLeft}%" title="${escapeHtml(activity.text)} - ${escapeHtml(activity.owner || "Sin responsable")}"></span>`;
-        }).join("")}
-      </div>
-    `;
-    rows.appendChild(row);
-  });
-}
 
 function updateViewMode() {
   $("#tableView").hidden = state.view !== "table";
@@ -707,11 +676,15 @@ function updateViewMode() {
   $("#tableViewButton").classList.toggle("is-active", state.view === "table");
   $("#kanbanViewButton").classList.toggle("is-active", state.view === "kanban");
   $("#ganttViewButton").classList.toggle("is-active", state.view === "gantt");
+  [["table", "tableViewButton"], ["gantt", "ganttViewButton"], ["kanban", "kanbanViewButton"]].forEach(([view, id]) => {
+    $(`#${id}`).setAttribute("aria-pressed", String(state.view === view));
+  });
 }
 
 function setViewMode(view) {
   state.view = view;
   updateViewMode();
+  if (view === "gantt") renderAdvancedGantt(activeProject());
 }
 
 function todayIso() {
@@ -724,15 +697,6 @@ function daysBetween(start, end) {
   return Math.round((b - a) / 86400000);
 }
 
-function buildGanttTicks(start, totalDays) {
-  const count = Math.min(6, totalDays + 1);
-  return Array.from({ length: count }, (_, index) => {
-    const offset = Math.round((index / Math.max(1, count - 1)) * Math.max(0, totalDays - 1));
-    const date = new Date(`${start}T00:00:00`);
-    date.setDate(date.getDate() + offset);
-    return { left: (offset / totalDays) * 100, label: date.toLocaleDateString("es-MX", { day: "2-digit", month: "short" }) };
-  });
-}
 function filteredDeliverables() {
   const project = activeProject();
   if (!project) return [];
@@ -762,10 +726,9 @@ function projectStats(project) {
   const activities = project.deliverables.flatMap((item) => item.activities);
   const totalActivities = activities.length;
   const doneActivities = activities.filter((activity) => activity.done).length;
-  const percent = totalDeliverables ? Math.round((doneDeliverables / totalDeliverables) * 100) : 0;
+  const percent = projectProgress(project.deliverables);
   return { totalDeliverables, doneDeliverables, totalActivities, doneActivities, percent };
 }
-function activityProgress(item) { const total = item.activities.length; const done = item.activities.filter((a) => a.done).length; return { total, done, percent: total ? Math.round((done / total) * 100) : 0 }; }
 function isDeliverableDone(item) { return item.status === "done" || (item.activities.length > 0 && item.activities.every((activity) => activity.done)); }
 function sortDeliverables(a, b) { return ({ Alta: 0, Media: 1, Baja: 2 }[a.priority] ?? 1) - ({ Alta: 0, Media: 1, Baja: 2 }[b.priority] ?? 1) || (a.due || "9999").localeCompare(b.due || "9999"); }
 function dueState(item) {
@@ -824,6 +787,19 @@ function renderLeaderOptions(value = "") {
   select.value = email;
   select.disabled = true;
   field.hidden = false;
+}
+
+function openActivityEditor(activity, context) {
+  editingActivity = context;
+  $("#activityEditText").value = activity.text;
+  renderTeamOptions($("#activityEditOwner"), activity.owner);
+  $("#activityEditDue").value = activity.due || "";
+  $("#activityEditStatus").value = activity.done ? "done" : "pending";
+  $("#activityEditPriority").value = activity.priority || "Media";
+  $("#activityEditNotes").value = activity.notes || "";
+  $("#activityEditMessage").textContent = "";
+  $("#activityEditDialog").showModal();
+  $("#activityEditText").focus();
 }
 
 function openDeliverableDialog(item = {}) {
@@ -897,6 +873,7 @@ function clearActivityInputs() {
 }
 
 function renderActivitiesEditor() {
+  hideRibbonTooltip();
   const list = $("#activitiesList");
   list.innerHTML = "";
   if (!editingActivities.length) {
@@ -908,11 +885,15 @@ function renderActivitiesEditor() {
     row.className = "activity-row";
     row.innerHTML = `
       <label class="activity-check"><input type="checkbox" ${activity.done ? "checked" : ""} data-action="toggle" data-index="${index}" /><span></span></label>
-      <div><strong>${escapeHtml(activity.text)}</strong><p>${escapeHtml(activity.owner || "Sin responsable")}${activity.due ? ` · ${escapeHtml(formatDate(activity.due))}` : ""}</p></div>
-      <button type="button" class="activity-remove" data-action="remove" data-index="${index}">Eliminar</button>
+      <div class="activity-copy"><strong>${escapeHtml(activity.text)}</strong><p>${escapeHtml(activity.owner || "Sin responsable")}${activity.due ? ` · ${escapeHtml(formatDate(activity.due))}` : ""}</p></div>
+      <div class="activity-row-actions">
+        <button type="button" class="activity-edit" aria-label="Editar actividad" data-tooltip="Editar actividad" data-action="edit" data-index="${index}"><i data-lucide="pencil" aria-hidden="true"></i></button>
+        <button type="button" class="activity-remove" aria-label="Eliminar actividad" data-tooltip="Eliminar actividad" data-action="remove" data-index="${index}"><i data-lucide="trash-2" aria-hidden="true"></i></button>
+      </div>
     `;
     list.appendChild(row);
   });
+  window.lucide.createIcons({ attrs: { "aria-hidden": "true", focusable: "false" } });
 }
 
 function renderUsersEditor() {
@@ -1045,9 +1026,76 @@ $("#cancelDeliverableButton").addEventListener("click", () => $("#deliverableDia
 $("#addActivityButton").addEventListener("click", addActivityFromInputs);
 $("#activityTextInput").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); addActivityFromInputs(); } });
 $("#activitiesList").addEventListener("change", (event) => { if (event.target.dataset.action !== "toggle") return; editingActivities[Number(event.target.dataset.index)].done = event.target.checked; renderActivitiesEditor(); });
-$("#activitiesList").addEventListener("click", (event) => { if (event.target.dataset.action !== "remove") return; editingActivities.splice(Number(event.target.dataset.index), 1); renderActivitiesEditor(); });
+$("#activitiesList").addEventListener("click", event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const index = Number(button.dataset.index), activity = editingActivities[index];
+  if (!activity) return;
+  if (button.dataset.action === "edit") {
+    openActivityEditor(activity, { draft: true, index, original: JSON.stringify(activity) });
+  } else if (button.dataset.action === "remove") {
+    editingActivities.splice(index, 1);
+    renderActivitiesEditor();
+  }
+});
 $("#searchInput").addEventListener("input", (e) => { state.search = e.target.value.trim().toLowerCase(); render(); });
 ["status", "priority", "owner", "risk"].forEach((name) => $(`#${name}Filter`).addEventListener("change", (e) => { state.filters[name] = e.target.value; render(); }));
+const desktopFilters = window.matchMedia("(min-width: 761px)");
+window.lucide.createIcons({ attrs: { "aria-hidden": "true", focusable: "false" } });
+const ribbon = $(".workspace-ribbon");
+const ribbonTooltip = document.createElement("div");
+ribbonTooltip.id = "ribbonTooltip";
+ribbonTooltip.className = "ribbon-tooltip";
+ribbonTooltip.setAttribute("role", "tooltip");
+ribbonTooltip.hidden = true;
+document.body.append(ribbonTooltip);
+let tooltipControl;
+ribbon.querySelectorAll("button, summary").forEach(control => {
+  control.dataset.tooltip = control.title || control.getAttribute("aria-label");
+  control.removeAttribute("title");
+});
+function hideRibbonTooltip() {
+  ribbonTooltip.hidden = true;
+  tooltipControl?.removeAttribute("aria-describedby");
+  tooltipControl = null;
+}
+function showRibbonTooltip(control) {
+  if (!control?.dataset.tooltip) return;
+  hideRibbonTooltip();
+  tooltipControl = control;
+  const tooltipParent = control.closest("dialog") || document.body;
+  if (ribbonTooltip.parentElement !== tooltipParent) tooltipParent.append(ribbonTooltip);
+  ribbonTooltip.textContent = control.dataset.tooltip;
+  ribbonTooltip.hidden = false;
+  control.setAttribute("aria-describedby", ribbonTooltip.id);
+  const anchor = control.getBoundingClientRect(), tip = ribbonTooltip.getBoundingClientRect();
+  ribbonTooltip.style.left = `${Math.max(8, Math.min(anchor.left + (anchor.width - tip.width) / 2, innerWidth - tip.width - 8))}px`;
+  ribbonTooltip.style.top = `${anchor.bottom + tip.height + 12 > innerHeight ? Math.max(8, anchor.top - tip.height - 8) : anchor.bottom + 8}px`;
+}
+[ribbon, $("#activitiesList"), $("#tableView"), $("#signOutButton")].forEach(surface => {
+  surface.addEventListener("pointerover", event => showRibbonTooltip(event.target.closest("button, summary")));
+  surface.addEventListener("focusin", event => showRibbonTooltip(event.target.closest("button, summary")));
+  surface.addEventListener("pointerout", event => {
+    if (tooltipControl && !tooltipControl.contains(event.relatedTarget)) hideRibbonTooltip();
+  });
+  surface.addEventListener("focusout", hideRibbonTooltip);
+  surface.addEventListener("pointerdown", hideRibbonTooltip);
+});
+window.addEventListener("resize", hideRibbonTooltip);
+window.addEventListener("scroll", hideRibbonTooltip, true);
+const syncFilterLayout = () => { $("#filtersPanel").open = desktopFilters.matches; };
+desktopFilters.addEventListener("change", syncFilterLayout);
+syncFilterLayout();
+document.addEventListener("click", event => {
+  if (!desktopFilters.matches && !$("#filtersPanel").contains(event.target)) $("#filtersPanel").open = false;
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") hideRibbonTooltip();
+  if (event.key === "Escape" && !desktopFilters.matches && $("#filtersPanel").open) {
+    $("#filtersPanel").open = false;
+    $("#filtersPanel summary").focus();
+  }
+});
 $("#clearFiltersButton").addEventListener("click", () => { state.search = ""; state.filters = { status: "all", priority: "all", owner: "all", risk: "all" }; $("#searchInput").value = ""; render(); });
 
 $("#showRegisterButton").addEventListener("click", () => showAuthMode("register"));
@@ -1156,11 +1204,19 @@ $("#activityEditForm").addEventListener("submit", async event => {
   const buttons = $("#activityEditForm").querySelectorAll("button");
   buttons.forEach(button => { button.disabled = true; });
   try {
-    await saveActivityPatch(editingActivity.projectId, editingActivity.itemId, editingActivity.index, {
+    const patch = {
       text, owner: $("#activityEditOwner").value, due: $("#activityEditDue").value,
       done: $("#activityEditStatus").value === "done", notes: $("#activityEditNotes").value.trim(),
       priority: $("#activityEditPriority").value,
-    }, editingActivity.original);
+    };
+    if (editingActivity.draft) {
+      const activity = editingActivities[editingActivity.index];
+      if (!activity || JSON.stringify(activity) !== editingActivity.original) throw Error("La actividad cambio. Cierra el editor y vuelve a intentarlo.");
+      editingActivities[editingActivity.index] = { ...activity, ...patch };
+      renderActivitiesEditor();
+    } else {
+      await saveActivityPatch(editingActivity.projectId, editingActivity.itemId, editingActivity.index, patch, editingActivity.original);
+    }
     $("#activityEditDialog").close();
   } catch (error) { $("#activityEditMessage").textContent = error.message; setSyncStatus("Error al guardar actividad", "local"); }
   finally { activitySaveBusy = false; buttons.forEach(button => { button.disabled = false; }); }
@@ -1177,6 +1233,7 @@ onAuthStateChanged(auth, async (user) => {
   state.projects = [];
   state.activeProjectId = "";
   state.ready = false;
+  renderAdvancedGantt(null);
   if (!user) {
     showAuthMode("login");
     return;

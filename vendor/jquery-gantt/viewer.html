@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gantt</title>
+<link rel="stylesheet" href="platform.css"><link rel="stylesheet" href="gantt.css"><link rel="stylesheet" href="viewer.css?v=46">
+<script src="libs/jquery/jquery-3.7.1.min.js"></script><script src="libs/jquery/jquery-ui-1.13.3.min.js"></script>
+<script src="libs/jquery/jquery.livequery.1.1.1.min.js"></script><script src="libs/jquery/jquery.timers.js"></script>
+<script src="libs/utilities.js"></script><script src="libs/forms.js"></script><script src="libs/date.js"></script><script src="libs/dialogs.js"></script><script src="libs/layout.js"></script><script src="libs/i18nJs.js"></script>
+<script src="libs/jquery/dateField/jquery.dateField.js"></script><script src="libs/jquery/JST/jquery.JST.js"></script><script src="libs/jquery/valueSlider/jquery.mb.slider.js"></script>
+<script src="libs/jquery/svg/jquery.svg.min.js"></script><script src="libs/jquery/svg/jquery.svgdom.1.8.js"></script>
+<script src="ganttUtilities.js"></script><script src="ganttTask.js"></script><script src="ganttDrawerSVG.js"></script><script src="ganttZoom.js"></script><script src="ganttGridEditor.js"></script><script src="ganttMaster.js"></script>
+</head><body>
+<header id="viewerToolbar"><strong id="viewerProject"></strong><div><button id="criticalToggle" title="Ruta critica de la red" aria-label="Ruta critica de la red" aria-pressed="false" disabled>Ruta critica</button><button id="expand" title="Expandir todo" aria-label="Expandir todo">⊞</button><button id="collapse" title="Contraer todo" aria-label="Contraer todo">⊟</button><button id="fitNetwork" title="Ajustar a las fechas del proyecto" aria-label="Ajustar a las fechas del proyecto">&#8596;</button><button id="zoomOut" title="Alejar" aria-label="Alejar">−</button><button id="zoomIn" title="Acercar" aria-label="Acercar">+</button><button id="fullscreenToggle" type="button" title="Pantalla completa" aria-label="Pantalla completa" aria-pressed="false">&#9974;</button></div></header>
+<div id="workSpace"></div><p id="viewerError" role="alert" hidden></p>
+<div id="gantEditorTemplates" hidden>
+<div class="__template__" type="GANTBUTTONS"><!--<div class="ganttButtonBar" style="display:none"></div>--></div>
+<div class="__template__" type="TASKSEDITHEAD"><!--
+<table class="gdfTable" cellspacing="0" cellpadding="0"><thead><tr style="height:40px"><th class="gdfColHeader" style="width:32px">#</th><th class="gdfColHeader" style="width:26px"></th><th class="gdfColHeader gdfResizable" style="width:250px">Entregable / actividad</th><th class="gdfColHeader" style="width:95px">Referencia</th><th class="gdfColHeader" style="width:100px">Inicio / resumen</th><th class="gdfColHeader" style="width:100px">Fin / compromiso</th><th class="gdfColHeader" style="width:65px">Dias</th><th class="gdfColHeader" style="width:60px">Avance %</th><th class="gdfColHeader" style="width:150px">Responsable</th><th class="gdfColHeader" style="width:40px"></th></tr></thead></table>
+--></div>
+<div class="__template__" type="TASKROW"><!--
+<tr id="tid_(#=obj.id#)" taskId="(#=obj.id#)" class="taskEditRow (#=obj.isParent()?'isParent':''#)" level="(#=obj.level#)">
+<th class="gdfCell"><span class="taskRowIndex">(#=obj.getRow()+1#)</span></th><td class="gdfCell noClip"><div class="taskStatus cvcColorSquare" status="(#=obj.status#)"></div></td>
+<td class="gdfCell indentCell" style="padding-left:(#=obj.level*10+18#)px"><div class="exp-controller"></div><input name="name" value="(#=escapeGantt(obj.name)#)" readonly></td>
+<td class="gdfCell"><input name="code" value="(#=escapeGantt(obj.code)#)" readonly></td><td class="gdfCell"><input name="start" readonly></td><td class="gdfCell"><input name="end" readonly></td><td class="gdfCell"><input name="duration" readonly></td><td class="gdfCell"><input name="progress" readonly></td><td class="gdfCell taskAssigs">(#=obj.getAssigsString()#)</td><td class="gdfCell"><button type="button" class="plan-task-edit" title="Editar fechas" aria-label="Editar fechas de (#=escapeGantt(obj.name)#)" (#=obj.editable?'':'disabled'#)>&#9998;</button></td></tr>
+--></div>
+<div class="__template__" type="TASKEMPTYROW"><!--<tr class="taskEditRow emptyRow"><td colspan="8"></td></tr>--></div>
+</div>
+<script src="viewer.js?v=47"></script></body></html>
